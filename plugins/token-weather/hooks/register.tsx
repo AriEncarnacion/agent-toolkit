@@ -8,6 +8,11 @@
  * (the first response after a compaction) leave the history unchanged. The
  * first reading has nothing to compare against, so it reads as sunrise: the
  * context the session started with.
+ *
+ * When the main thread's context reaches SYNC_AT tokens, the mod runs
+ * `/agentic-sessions:sync` once, so a long session is recorded before a
+ * compaction can lose its detail. A `synced` flag in `$.state` keeps it to one
+ * run; a reading back under the line (after a compaction) re-arms it.
  */
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
@@ -15,6 +20,18 @@ import type { Register } from 'claude-code'
 import type { Reading } from '../types'
 
 const history = atom({ plugin: 'token-weather', key: 'history' } as const, [])
+
+const synced = atom({ plugin: 'token-weather', key: 'synced' } as const, false)
+
+/** Context tokens at which the session is synced to the agentic-sessions bundle. */
+export const SYNC_AT = 325_000
+
+/** The slash command run when the context reaches SYNC_AT. */
+export const SYNC_COMMAND = 'agentic-sessions:sync'
+
+/** Whether a reading should start a sync, given whether one already ran above the line. */
+export const shouldSync = (tokens: number, alreadySynced: boolean) =>
+  tokens >= SYNC_AT && !alreadySynced
 
 const BARS = '▁▂▃▄▅▆▇█'
 
@@ -62,6 +79,20 @@ export const register: Register = on => {
     if (context.tokens !== undefined && context.window > 0) {
       const r = { tokens: context.tokens, window: context.window }
       await update($, history, hist => [...hist, r].slice(-12))
+      if (e.agentId === undefined) {
+        const was = await read($, synced)
+        if (shouldSync(r.tokens, was)) {
+          await update($, synced, () => true)
+          $.clock.after(0, () => {
+            void $.ui.toast(`Context at ${k(r.tokens)} — syncing to agentic-sessions`)
+            $.command.run({ command: SYNC_COMMAND }).catch(() =>
+              update($, synced, () => false).then(() =>
+                $.ui.toast(`Could not run /${SYNC_COMMAND}; is the agentic-sessions plugin installed?`)))
+          })
+        } else if (was && r.tokens < SYNC_AT) {
+          await update($, synced, () => false)
+        }
+      }
     }
     return next(e)
   })

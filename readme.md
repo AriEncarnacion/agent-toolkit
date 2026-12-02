@@ -24,7 +24,7 @@ Some plugins ask for a narrower scope in their README. [`dredd`](plugins/dredd/R
 | Plugin | Description |
 | --- | --- |
 | [`dredd`](plugins/dredd/README.md) | Re-asserts your CLAUDE.md rules with TypeSafe's Jev decision model — holds commands that likely break a hard rule, cites borderline ones, reviews diffs and PRs on demand, and keeps a per-session ledger in a pane |
-| [`token-weather`](plugins/token-weather/README.md) | A live forecast of the context window drawn in the band above the prompt — weather icon, percent used, a 12-turn sparkline, and the last turn's change |
+| [`token-weather`](plugins/token-weather/README.md) | A live forecast of the context window drawn in the band above the prompt — weather icon, percent used, a 12-turn sparkline, and the last turn's change — and runs /agentic-sessions:sync once the context reaches 325k tokens |
 | [`semantic-diagrams`](plugins/semantic-diagrams/README.md) | Ownership-aware architecture, migration, and before/after diagrams in Mermaid — named owner boundaries, fixed status colours and legend, rendered to a local HTML page and published as an Artifact on demand |
 
 ## Updating Plugins
