@@ -1,6 +1,6 @@
 import { test, expect } from 'claude-code/testing'
 
-import { forecast, weather } from '../hooks/register'
+import { forecast, shouldSync, weather } from '../hooks/register'
 
 test('weather bands', () => {
   expect([0, 24, 25, 49, 50, 74, 75, 89, 90, 100].map(p => weather(p).word)).toEqual([
@@ -26,4 +26,10 @@ test('the first reading is sunrise', () => {
   const f = forecast([{ tokens: 36100, window: 200000 }])
   expect(f.delta).toBe('sunrise · 36.1k at start')
   expect(f.word).toBe('Clear')
+})
+
+test('a sync starts at 325k, once, until the context drops back under it', () => {
+  expect(shouldSync(324_999, false)).toBe(false)
+  expect(shouldSync(325_000, false)).toBe(true)
+  expect(shouldSync(400_000, true)).toBe(false)
 })

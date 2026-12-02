@@ -17,8 +17,8 @@
     {
       "name": "token-weather",
       "source": "./plugins/token-weather",
-      "description": "A live forecast of the context window drawn in the band above the prompt — weather icon, percent used, a 12-turn sparkline, and the last turn's change",
-      "version": "1.0.1"
+      "description": "A live forecast of the context window drawn in the band above the prompt — weather icon, percent used, a 12-turn sparkline, and the last turn's change — and runs /agentic-sessions:sync once the context reaches 325k tokens",
+      "version": "1.1.0"
     },
     {
       "name": "semantic-diagrams",
