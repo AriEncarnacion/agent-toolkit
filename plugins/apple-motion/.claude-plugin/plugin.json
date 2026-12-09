@@ -1,0 +1,9 @@
+{
+  "name": "apple-motion",
+  "version": "1.0.0",
+  "description": "Apple-style interaction motion for button presses, boundary drags and snap-backs — spring tokens per use case, duration/bounce to stiffness/damping conversion, size-aware press scale, rubber-banding, and a demo page that runs every token on its real gesture",
+  "author": {
+    "name": "Ari Encarnacion",
+    "email": "ari.encarnacion.95@gmail.com"
+  }
+}
