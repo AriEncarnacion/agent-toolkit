@@ -1,6 +1,6 @@
 # Principles
 
-Sources: WWDC18 "Designing Fluid Interfaces", WWDC23 "Animate with Springs", Apple HIG (Buttons, Motion, Accessibility). Items marked *(added)* are not in the source notes but follow Apple's HIG.
+Sources: WWDC18 "Designing Fluid Interfaces", WWDC23 "Animate with Springs", Apple HIG (Buttons, Motion, Accessibility). Items marked *(added)* come from the HIG rather than the two WWDC sessions.
 
 ## Button press
 
@@ -44,7 +44,7 @@ When the user asks for less motion, drop scale and travel; keep a non-motion sta
 Past the limit, displacement shrinks progressively; it never stops dead (feels broken) and never tracks 1:1 (hides the limit).
 
 ### 10. Spring snap-back on release
-Inherit release velocity, use a critically damped (or nearly, bounce ≤ 0.15) spring so it returns without overshooting into the other direction.
+Inherit release velocity and use a critically damped spring (bounce 0), so it returns without overshooting into the other direction. Allow up to bounce 0.15 only when the release was a flick; that adds a small, intentional overshoot.
 
 ### 11. Grabbable mid-return
 The user can catch the element during snap-back and regain control with no jump.

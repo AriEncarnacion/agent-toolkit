@@ -29,11 +29,11 @@ It does not trigger for page transitions unrelated to a gesture, loading spinner
 | Path | Contents |
 | --- | --- |
 | `skills/apple-motion/SKILL.md` | Workflow and the non-negotiable rules |
-| `references/principles.md` | Why each rule exists, with do/don't |
-| `references/tokens.md` | `press.utility`, `press.primary`, `press.expressive`, `press.card`, `press.morph`, `snapback`, rubber-band; each marked Apple-documented or heuristic |
-| `references/platforms.md` | Conversion formulas and patterns for SwiftUI, UIKit, Motion, React Spring, CSS |
-| `scripts/motion.py` | `spring <duration> <bounce>`, `scale <width> [inset]`, `rubber <x> <dimension> [c]` |
-| `assets/motion-demo.html` | Unstyled page running every token on its real interaction |
+| `skills/apple-motion/references/principles.md` | Why each rule exists, with do/don't |
+| `skills/apple-motion/references/tokens.md` | `press.utility`, `press.primary`, `press.expressive`, `press.card`, `press.morph`, `snapback`, rubber-band; each marked Apple-documented, observed or heuristic |
+| `skills/apple-motion/references/platforms.md` | Conversion formulas and patterns for SwiftUI, UIKit, Motion, React Spring, CSS |
+| `skills/apple-motion/scripts/motion.py` | `spring <duration> <bounce>`, `scale <width> [inset]`, `rubber <x> <dimension> [c]` |
+| `skills/apple-motion/assets/motion-demo.html` | Unstyled page running every token on its real interaction, honoring Reduce Motion |
 
 ## Tokens
 
@@ -53,11 +53,14 @@ Springs are Apple `duration · bounce`. Scale comes from the element's width whe
 
 ```
 $ python3 skills/apple-motion/scripts/motion.py spring 0.3 0.1
+duration 0.3s  bounce 0.1
 mass 1  stiffness 438.6  damping 37.70  dampingRatio 0.900
 settles (0.1%) in 400ms  overshoot 0.2%
+...
 ```
 
-It also prints Motion and React Spring configs and a CSS `linear()` curve. Standard library only.
+The remaining lines are Motion and React Spring configs and a CSS `linear()` curve. Run it with no
+arguments for usage. Standard library only.
 
 ## Tests
 

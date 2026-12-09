@@ -3,6 +3,7 @@
 
   motion.py spring <duration> <bounce> [--velocity V] [--points N]
       Apple duration/bounce -> mass/stiffness/damping, settle time, CSS linear().
+      duration > 0, -1 < bounce < 1.
       --velocity is initial velocity in units of total distance per second.
   motion.py scale <width> [inset]      Press scale for a constant edge inset (default 3pt).
   motion.py rubber <x> <dimension> [c] Rubber-band offset for drag x past a limit (c=0.55).
@@ -11,7 +12,16 @@ import math
 import sys
 
 
+class UsageError(Exception):
+    """Raised for arguments the commands cannot use; the message says which and why."""
+
+
 def spring_params(duration, bounce):
+    """Convert Apple's duration/bounce to (mass, stiffness, damping, damping ratio) for mass 1."""
+    if duration <= 0:
+        raise UsageError(f"duration must be > 0, got {duration:g}")
+    if not -1 < bounce < 1:
+        raise UsageError(f"bounce must be between -1 and 1 (exclusive), got {bounce:g}")
     k = (2 * math.pi / duration) ** 2
     zeta = 1 - bounce if bounce >= 0 else 1 / (1 + bounce)
     c = 4 * math.pi * zeta / duration
@@ -38,6 +48,7 @@ def position(t, k, zeta, v0=0.0):
 
 
 def settle_time(k, zeta, v0=0.0, eps=0.001, step=0.001, limit=10.0):
+    """Seconds until the spring stays within eps of its target, capped at limit."""
     last_out = 0.0
     t = 0.0
     while t < limit:
@@ -47,19 +58,38 @@ def settle_time(k, zeta, v0=0.0, eps=0.001, step=0.001, limit=10.0):
     return last_out + step
 
 
+def css_number(p):
+    """Format a curve sample for CSS: four decimals, no trailing zeros, never -0."""
+    text = f"{p:.4f}".rstrip("0").rstrip(".")
+    return "0" if text in ("", "-0") else text
+
+
 def css_linear(k, zeta, v0, total, points):
-    vals = []
-    for i in range(points + 1):
-        p = position(total * i / points, k, zeta, v0)
-        vals.append(f"{p:.4f}".rstrip("0").rstrip(".") or "0")
+    """Sample the spring into a CSS linear() easing of points + 1 stops ending at 1."""
+    vals = [css_number(position(total * i / points, k, zeta, v0)) for i in range(points + 1)]
     vals[-1] = "1"
     return "linear(" + ", ".join(vals) + ")"
 
 
+def option(args, name, cast, default):
+    """Read a `--name value` option from args, or return default."""
+    if name not in args:
+        return default
+    i = args.index(name)
+    if i + 1 >= len(args):
+        raise UsageError(f"{name} needs a value")
+    return cast(args[i + 1])
+
+
 def cmd_spring(args):
+    """Print spring parameters, settle time, framework configs and a CSS curve."""
+    if len(args) < 2:
+        raise UsageError("spring needs <duration> <bounce>")
     duration, bounce = float(args[0]), float(args[1])
-    v0 = float(args[args.index("--velocity") + 1]) if "--velocity" in args else 0.0
-    points = int(args[args.index("--points") + 1]) if "--points" in args else 40
+    v0 = option(args, "--velocity", float, 0.0)
+    points = option(args, "--points", int, 40)
+    if points < 1:
+        raise UsageError(f"--points must be >= 1, got {points}")
     m, k, c, zeta = spring_params(duration, bounce)
     total = settle_time(k, zeta, v0)
     peak = max(position(total * i / 400, k, zeta, v0) for i in range(401))
@@ -72,22 +102,42 @@ def cmd_spring(args):
 
 
 def cmd_scale(args):
+    """Print the press scale that insets each edge by a constant amount, clamped to 0.90-0.98."""
     w = float(args[0])
     inset = float(args[1]) if len(args) > 1 else 3.0
+    if w <= 0:
+        raise UsageError(f"width must be > 0, got {w:g}")
     s = min(0.98, max(0.90, (w - 2 * inset) / w))
     print(f"{s:.3f}")
 
 
 def cmd_rubber(args):
+    """Print the rubber-banded offset for a raw drag x past a limit, keeping x's sign."""
+    if len(args) < 2:
+        raise UsageError("rubber needs <x> <dimension>")
     x, d = float(args[0]), float(args[1])
     c = float(args[2]) if len(args) > 2 else 0.55
+    if d <= 0:
+        raise UsageError(f"dimension must be > 0, got {d:g}")
+    if c <= 0:
+        raise UsageError(f"c must be > 0, got {c:g}")
     off = (1 - 1 / (abs(x) * c / d + 1)) * d
     print(f"{math.copysign(off, x):.2f}")
 
 
-if __name__ == "__main__":
+def main(argv):
+    """Dispatch to a command; print usage and return 1 on bad input."""
     cmds = {"spring": cmd_spring, "scale": cmd_scale, "rubber": cmd_rubber}
-    if len(sys.argv) < 3 or sys.argv[1] not in cmds:
-        print(__doc__)
-        sys.exit(1)
-    cmds[sys.argv[1]](sys.argv[2:])
+    if len(argv) < 2 or argv[0] not in cmds:
+        print(__doc__, file=sys.stderr)
+        return 1
+    try:
+        cmds[argv[0]](argv[1:])
+    except (UsageError, ValueError) as err:
+        print(f"error: {err}\n{__doc__}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

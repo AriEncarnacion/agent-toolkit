@@ -1,19 +1,182 @@
-<!doctype html><meta name=viewport content="width=device-width">
-<style>body{font:14px sans-serif;margin:20px;touch-action:none;user-select:none}button{display:block;margin:10px 0;padding:10px 16px;font:inherit}.card{width:320px;height:80px}#pn{background:#ccc;width:0;height:0}#ar{height:200px;width:200px;border:1px solid;overflow:hidden;margin-top:20px}#bx{height:60px;background:#ccc}</style>
-<button data-t=utility>utility</button><button data-t=primary>primary</button><button data-t=expressive>expressive</button><button class=card data-t=card>card</button><button data-t=morph>morph</button><div id=pn></div>
-<div id=ar><div id=bx></div></div>
+<!doctype html>
+<meta name=viewport content="width=device-width">
+<title>apple-motion demo</title>
+<style>
+body { font: 14px sans-serif; margin: 20px; touch-action: none; user-select: none; }
+button { display: block; margin: 10px 0; padding: 10px 16px; font: inherit; }
+.card { width: 320px; height: 80px; }
+#panel { position: fixed; background: #ccc; visibility: hidden; transform-origin: 0 0; }
+#area { height: 200px; width: 200px; border: 1px solid; overflow: hidden; margin-top: 20px; }
+#box { height: 60px; background: #ccc; }
+</style>
+<p>Press each button. Drag off a button to cancel. Drag the grey box past either end of the frame.</p>
+<button data-t=utility>utility</button>
+<button data-t=primary>primary</button>
+<button data-t=expressive>expressive</button>
+<button class=card data-t=card>card</button>
+<button data-t=morph>morph</button>
+<div id=panel></div>
+<div id=area><div id=box></div></div>
+<p id=status></p>
 <script>
-const P=(d,b)=>({k:(2*Math.PI/d)**2,c:4*Math.PI*(b>=0?1-b:1/(1+b))/d});
-function S(set,x){let v=0,t=x,p,run=0,l;const tick=n=>{let dt=Math.min(.032,(n-l)/1e3)/4;l=n;for(let i=0;i<4;i++){v+=(-p.k*(x-t)-p.c*v)*dt;x+=v*dt}set(x);if(Math.abs(x-t)<1e-3&&Math.abs(v)<1e-2){x=t;set(x);run=0}else requestAnimationFrame(tick)};
-return{get x(){return x},stop(){t=x;v=0},jump(n){x=t=n;v=0;set(n)},to(n,sp,vel){t=n;p=sp;if(vel!=null)v=vel;if(!run){run=1;l=performance.now();requestAnimationFrame(tick)}}}}
-const T={utility:[.97,.25,0],primary:[.96,.3,.1],expressive:[.92,.35,.25],card:[.98,.35,0],morph:[.96,.4,.1]},IN=P(.15,0);
-const pn=document.getElementById('pn'),m=S(p=>{pn.style.width=p*200+'px';pn.style.height=p*120+'px'},0);let open=0;
-document.querySelectorAll('button').forEach(b=>{const[sc,d,bo]=T[b.dataset.t],R=P(d,bo),s=S(x=>b.style.transform=`scale(${x})`,1);let down=0;
-const up=c=>{if(!down)return;down=0;b.style.opacity=1;s.to(1,R);if(c&&b.dataset.t=='morph')m.to(open^=1,R)};
-b.onpointerdown=()=>{down=1;b.style.opacity=.8;s.to(sc,IN)};b.onpointerup=()=>up(1);b.onpointerleave=()=>up(0)});
-const bx=document.getElementById('bx'),MAX=140,D=200,rb=x=>(1-1/(Math.abs(x)*.55/D+1))*D*Math.sign(x),
-iv=o=>(1/(1-Math.abs(o)/D)-1)*D/.55*Math.sign(o),unshow=y=>y<0?iv(y):y>MAX?MAX+iv(y-MAX):y,show=y=>y<0?rb(y):y>MAX?MAX+rb(y-MAX):y,r=S(y=>bx.style.transform=`translateY(${y}px)`,0);let g,raw,ly,lt,vel=0;
-bx.onpointerdown=e=>{r.stop();g=e.clientY-unshow(r.x);ly=e.clientY;lt=e.timeStamp;bx.setPointerCapture(e.pointerId)};
-bx.onpointermove=e=>{if(g==null)return;raw=e.clientY-g;const dt=e.timeStamp-lt;if(dt>0)vel=(e.clientY-ly)/dt*1e3;ly=e.clientY;lt=e.timeStamp;r.jump(show(raw))};
-bx.onpointerup=()=>{g=null;const y=r.x;r.to(Math.min(MAX,Math.max(0,y)),P(.4,0),y<0||y>MAX?vel:0)};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const status = document.getElementById('status');
+const showStatus = () => status.textContent = reduce.matches ? 'Reduce Motion is on: opacity instead of scale and travel.' : '';
+reduce.addEventListener('change', showStatus);
+showStatus();
+
+const spring = (duration, bounce) => ({
+  k: (2 * Math.PI / duration) ** 2,
+  c: 4 * Math.PI * (bounce >= 0 ? 1 - bounce : 1 / (1 + bounce)) / duration,
+});
+
+function animated(apply, value) {
+  let velocity = 0, target = value, params, running = false, last;
+  const tick = now => {
+    const dt = Math.min(0.032, (now - last) / 1000) / 4;
+    last = now;
+    for (let i = 0; i < 4; i++) {
+      velocity += (-params.k * (value - target) - params.c * velocity) * dt;
+      value += velocity * dt;
+    }
+    if (Math.abs(value - target) < 1e-3 && Math.abs(velocity) < 1e-2) {
+      value = target;
+      velocity = 0;
+      running = false;
+      apply(value);
+    } else {
+      apply(value);
+      requestAnimationFrame(tick);
+    }
+  };
+  return {
+    get value() { return value; },
+    stop() { target = value; velocity = 0; },
+    jump(n) { value = target = n; velocity = 0; apply(n); },
+    to(n, p, v) {
+      target = n;
+      params = p;
+      if (v != null) velocity = v;
+      if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); }
+    },
+  };
+}
+
+const TOKENS = {
+  utility: [0.97, 0.25, 0],
+  primary: [0.96, 0.30, 0.10],
+  expressive: [0.92, 0.35, 0.25],
+  card: [0.98, 0.35, 0],
+  morph: [0.96, 0.40, 0.10],
+};
+const PRESS_IN = spring(0.15, 0);
+const SLOP = 40;
+
+const panel = document.getElementById('panel');
+const morphButton = document.querySelector('[data-t=morph]');
+let panelOpen = false;
+const lerp = (a, b, p) => a + (b - a) * p;
+const morph = animated(p => {
+  const from = morphButton.getBoundingClientRect();
+  const to = { left: from.left + 340, top: from.top - 120, width: 240, height: 160 };
+  panel.style.visibility = p > 0.001 ? 'visible' : 'hidden';
+  panel.style.left = from.left + 'px';
+  panel.style.top = from.top + 'px';
+  panel.style.width = from.width + 'px';
+  panel.style.height = from.height + 'px';
+  if (reduce.matches) {
+    panel.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width}, ${to.height / from.height})`;
+    panel.style.opacity = p;
+  } else {
+    const x = lerp(0, to.left - from.left, p), y = lerp(0, to.top - from.top, p);
+    const sx = lerp(1, to.width / from.width, p), sy = lerp(1, to.height / from.height, p);
+    panel.style.transform = `translate(${x}px, ${y}px) scale(${sx}, ${sy})`;
+    panel.style.opacity = 1;
+  }
+}, 0);
+
+document.querySelectorAll('button').forEach(button => {
+  const [scale, duration, bounce] = TOKENS[button.dataset.t];
+  const release = spring(duration, bounce);
+  const size = animated(x => button.style.transform = `scale(${x})`, 1);
+  let pointer = null, inside = false;
+
+  const pressIn = () => {
+    button.style.opacity = 0.8;
+    if (reduce.matches) size.jump(1); else size.to(scale, PRESS_IN);
+  };
+  const pressOut = () => {
+    button.style.opacity = 1;
+    if (reduce.matches) size.jump(1); else size.to(1, release);
+  };
+  const withinSlop = e => {
+    const r = button.getBoundingClientRect();
+    return e.clientX >= r.left - SLOP && e.clientX <= r.right + SLOP
+        && e.clientY >= r.top - SLOP && e.clientY <= r.bottom + SLOP;
+  };
+
+  button.onpointerdown = e => {
+    pointer = e.pointerId;
+    inside = true;
+    pressIn();
+  };
+  addEventListener('pointermove', e => {
+    if (e.pointerId !== pointer) return;
+    const now = withinSlop(e);
+    if (now === inside) return;
+    inside = now;
+    if (inside) pressIn(); else pressOut();
+  });
+  addEventListener('pointerup', e => {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    const commit = inside && withinSlop(e);
+    if (inside) pressOut();
+    if (commit && button === morphButton) {
+      panelOpen = !panelOpen;
+      if (reduce.matches) morph.to(panelOpen ? 1 : 0, spring(0.25, 0));
+      else morph.to(panelOpen ? 1 : 0, release);
+    }
+  });
+  addEventListener('pointercancel', e => {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    if (inside) pressOut();
+  });
+});
+
+const box = document.getElementById('box');
+const MAX = 140, D = 200, C = 0.55;
+const rubber = x => Math.sign(x) * (1 - 1 / (Math.abs(x) * C / D + 1)) * D;
+const unrubber = o => Math.sign(o) * (1 / (1 - Math.abs(o) / D) - 1) * D / C;
+const shown = raw => raw < 0 ? rubber(raw) : raw > MAX ? MAX + rubber(raw - MAX) : raw;
+const rawOf = y => y < 0 ? unrubber(y) : y > MAX ? MAX + unrubber(y - MAX) : y;
+const offset = animated(y => box.style.transform = `translateY(${y}px)`, 0);
+let grab = 0, dragPointer = null, lastY, lastT, velocity = 0;
+
+box.onpointerdown = e => {
+  offset.stop();
+  grab = e.clientY - rawOf(offset.value);
+  lastY = e.clientY;
+  lastT = e.timeStamp;
+  velocity = 0;
+  dragPointer = e.pointerId;
+};
+addEventListener('pointermove', e => {
+  if (e.pointerId !== dragPointer) return;
+  const dt = e.timeStamp - lastT;
+  if (dt > 0) velocity = (e.clientY - lastY) / dt * 1000;
+  lastY = e.clientY;
+  lastT = e.timeStamp;
+  offset.jump(shown(e.clientY - grab));
+});
+const letGo = e => {
+  if (e.pointerId !== dragPointer) return;
+  dragPointer = null;
+  const y = offset.value, rest = Math.min(MAX, Math.max(0, y));
+  if (reduce.matches) offset.jump(rest);
+  else offset.to(rest, spring(0.4, 0), y < 0 || y > MAX ? velocity : 0);
+};
+addEventListener('pointerup', letGo);
+addEventListener('pointercancel', letGo);
 </script>

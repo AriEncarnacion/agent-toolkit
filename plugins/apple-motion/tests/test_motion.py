@@ -55,5 +55,39 @@ class RubberTest(unittest.TestCase):
         self.assertLess(float(run("rubber", "10000", "800")), 800)
 
 
+class CssNumberTest(unittest.TestCase):
+    def test_negative_zero_is_zero(self):
+        self.assertEqual(motion.css_number(-0.00001), "0")
+        self.assertEqual(motion.css_number(0.0), "0")
+        self.assertEqual(motion.css_number(-0.25), "-0.25")
+
+
+class BadInputTest(unittest.TestCase):
+    """Bad input exits 1 with usage on stderr instead of a traceback."""
+
+    CASES = [
+        ("spring", "0.3"),
+        ("spring", "0", "0.1"),
+        ("spring", "0.3", "-1"),
+        ("spring", "0.3", "1"),
+        ("spring", "0.3", "0.1", "--points"),
+        ("spring", "0.3", "0.1", "--points", "0"),
+        ("spring", "abc", "0.1"),
+        ("scale", "0"),
+        ("rubber", "10"),
+        ("rubber", "10", "0"),
+        ("bogus", "1"),
+        (),
+    ]
+
+    def test_exits_with_usage(self):
+        for args in self.CASES:
+            with self.subTest(args=args):
+                proc = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 1)
+                self.assertIn("motion.py spring", proc.stderr)
+                self.assertNotIn("Traceback", proc.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
