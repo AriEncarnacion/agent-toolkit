@@ -4,7 +4,7 @@ const TURN = { answer: '', durationMs: 1, isAborted: false, reason: 'answer' } a
 
 const wait = () => new Promise(resolve => setTimeout(resolve, 50))
 
-test('crossing 325k runs /agentic-sessions:sync once, and again after a compaction re-crosses', async ($, on) => {
+test('with auto-sync off, crossing 325k never runs /agentic-sessions:sync', async ($, on) => {
   const readings = [300_000, 330_000, 360_000, 40_000, 326_000]
   const runs: string[] = []
   on('session.usage', () => ({
@@ -21,10 +21,8 @@ test('crossing 325k runs /agentic-sessions:sync once, and again after a compacti
   for (const turnId of ['t1', 't2', 't3', 't4', 't5']) {
     await $.turn.complete({ ...TURN, turnId })
     await wait()
-    if (turnId === 't1') expect(runs).toEqual([])
-    if (turnId === 't3') expect(runs).toEqual(['agentic-sessions:sync'])
   }
-  expect(runs).toEqual(['agentic-sessions:sync', 'agentic-sessions:sync'])
+  expect(runs).toEqual([])
 })
 
 test("a subagent's turn never starts a sync", async ($, on) => {

@@ -9,10 +9,11 @@
  * first reading has nothing to compare against, so it reads as sunrise: the
  * context the session started with.
  *
- * When the main thread's context reaches SYNC_AT tokens, the mod runs
- * `/agentic-sessions:sync` once, so a long session is recorded before a
- * compaction can lose its detail. A `synced` flag in `$.state` keeps it to one
- * run; a reading back under the line (after a compaction) re-arms it.
+ * With AUTO_SYNC on, when the main thread's context reaches SYNC_AT tokens,
+ * the mod runs `/agentic-sessions:sync` once, so a long session is recorded
+ * before a compaction can lose its detail. A `synced` flag in `$.state` keeps
+ * it to one run; a reading back under the line (after a compaction) re-arms it.
+ * AUTO_SYNC is off, so the mod never runs the sync.
  */
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
@@ -23,6 +24,9 @@ const history = atom({ plugin: 'token-weather', key: 'history' } as const, [])
 
 const synced = atom({ plugin: 'token-weather', key: 'synced' } as const, false)
 
+/** Whether the mod runs the sync at SYNC_AT. Off: no session is synced automatically. */
+export const AUTO_SYNC = false
+
 /** Context tokens at which the session is synced to the agentic-sessions bundle. */
 export const SYNC_AT = 325_000
 
@@ -31,7 +35,7 @@ export const SYNC_COMMAND = 'agentic-sessions:sync'
 
 /** Whether a reading should start a sync, given whether one already ran above the line. */
 export const shouldSync = (tokens: number, alreadySynced: boolean) =>
-  tokens >= SYNC_AT && !alreadySynced
+  AUTO_SYNC && tokens >= SYNC_AT && !alreadySynced
 
 const BARS = '▁▂▃▄▅▆▇█'
 

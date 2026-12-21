@@ -28,8 +28,8 @@ test('the first reading is sunrise', () => {
   expect(f.word).toBe('Clear')
 })
 
-test('a sync starts at 325k, once, until the context drops back under it', () => {
+test('with auto-sync off, no reading starts a sync', () => {
   expect(shouldSync(324_999, false)).toBe(false)
-  expect(shouldSync(325_000, false)).toBe(true)
+  expect(shouldSync(325_000, false)).toBe(false)
   expect(shouldSync(400_000, true)).toBe(false)
 })
